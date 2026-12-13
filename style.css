@@ -41,17 +41,81 @@ html, body {
   pointer-events: none;
   transition: opacity .35s ease;
 }
-.arc-title-svg {
-  width: min(86vw, 560px);
+.arc-title-img {
+  display: block;
+  width: min(88vw, 620px);
   height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 0 14px var(--title-glow));
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 0 16px var(--title-glow));
+  transition: opacity 1.35s cubic-bezier(.2, .68, .22, 1),
+              transform 1.35s cubic-bezier(.2, .68, .22, 1),
+              filter 1.35s cubic-bezier(.2, .68, .22, 1);
 }
-.arc-title-text {
-  font-family: "Zapfino", "Snell Roundhand", "Apple Chancery", cursive;
-  font-size: 33px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+/* 树点亮之前：标题沉在光雾里 */
+.top-header.is-hidden .arc-title-img {
+  opacity: 0;
+  transform: translateY(18px) scale(0.982);
+  filter: blur(9px) drop-shadow(0 0 0 rgba(0, 0, 0, 0));
+}
+
+/* 底部中英对照歌词 */
+.lyric-stage {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 22px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .9s ease, transform .9s ease;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .9), 0 0 30px rgba(0, 0, 0, .7);
+}
+/* 柔和暗场底衬：让歌词从树基座的亮部里浮出来 */
+.lyric-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -30px;
+  transform: translateX(-50%);
+  width: min(108vw, 900px);
+  height: calc(100% + 64px);
+  background: radial-gradient(56% 92% at 50% 74%,
+      rgba(3, 7, 16, .8) 0%,
+      rgba(3, 7, 16, .56) 46%,
+      rgba(3, 7, 16, 0) 78%);
+  z-index: -1;
+  pointer-events: none;
+}
+.lyric-stage.show { opacity: 1; transform: none; }
+.lyric-stage.show.dim { opacity: .5; }
+.lyric-line {
+  margin: 0;
+  max-width: min(90vw, 640px);
+  transition: opacity .4s ease, transform .4s ease, filter .4s ease;
+}
+.lyric-line.swap { opacity: 0; transform: translateY(7px); filter: blur(4px); }
+.lyric-en {
+  font-family: Georgia, "Times New Roman", "Songti SC", "Noto Serif", serif;
+  font-size: clamp(16px, 4.05vw, 23px);
+  font-weight: 500;
+  line-height: 1.42;
+  letter-spacing: .012em;
+  color: rgba(245, 250, 255, .97);
+}
+.lyric-zh {
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+  font-size: clamp(11.5px, 3.2vw, 15.5px);
+  line-height: 1.5;
+  letter-spacing: .07em;
+  color: rgba(200, 219, 248, .92);
 }
 .sub-title {
   position: fixed;
@@ -413,6 +477,8 @@ html, body {
 }
 @media (max-width: 520px) {
   .bgm-btn { left: 14px; bottom: 88px; width: 34px; height: 34px; }
+  .lyric-stage { bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); padding: 0 18px; gap: 5px; }
+  .arc-title-img { width: min(92vw, 520px); }
 }
 
 .bgm-hint {
