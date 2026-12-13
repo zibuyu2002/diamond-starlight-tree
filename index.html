@@ -173,6 +173,13 @@
   </div>
 
   <div class="toast" id="toast"></div>
+
+  <!-- 背景配乐：打开即播、单曲循环；被浏览器自动播放策略拦住时，首次触摸自动补播 -->
+  <audio id="bgm" src="./assets/music/bgm.mp3" loop preload="auto" playsinline
+         data-title="蓝心羽《寂寞烟火》"></audio>
+  <button class="bgm-btn" id="bgmBtn" title="背景配乐：蓝心羽《寂寞烟火》（点击可静音）" aria-label="背景配乐开关">♪</button>
+
   <script type="module" src="./js/interact.js"></script>
+  <script type="module" src="./js/bgm.js"></script>
 </body>
 </html>
