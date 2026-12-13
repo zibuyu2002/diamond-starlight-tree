@@ -377,3 +377,65 @@ html, body {
   .dock { top: auto; bottom: 72px; right: 12px; left: 12px; width: auto; transform: none; max-height: 40vh; overflow-y: auto; }
   .dock.ui-hidden { transform: translateY(20px); }
 }
+
+/* ===== 背景配乐开关（左下角 · 与底部控制条同款微光玻璃） ===== */
+.bgm-btn {
+  position: fixed;
+  left: 20px;
+  bottom: 26px;
+  z-index: 14;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(6, 12, 26, 0.34);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #eaf2ff;
+  font-size: 15px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.bgm-btn:hover { border-color: var(--accent, #9fc6ff); box-shadow: 0 0 14px rgba(159, 198, 255, 0.45); }
+.bgm-btn.playing {
+  border-color: rgba(159, 198, 255, 0.6);
+  animation: bgmPulse 2.8s ease-in-out infinite;
+}
+.bgm-btn.muted { opacity: 0.55; }
+.bgm-btn.missing { opacity: 0.3; }
+@keyframes bgmPulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(159, 198, 255, 0); }
+  50% { box-shadow: 0 0 16px rgba(159, 198, 255, 0.55); }
+}
+@media (max-width: 520px) {
+  .bgm-btn { left: 14px; bottom: 88px; width: 34px; height: 34px; }
+}
+
+.bgm-hint {
+  position: fixed;
+  left: 20px;
+  bottom: 74px;
+  z-index: 14;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(6, 12, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #d3e2f8;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .45s ease, transform .45s ease;
+  pointer-events: none;
+}
+.bgm-hint.show { opacity: 1; transform: translateY(0); }
+@media (max-width: 520px) {
+  .bgm-hint { left: 14px; bottom: 128px; font-size: 11px; }
+}
