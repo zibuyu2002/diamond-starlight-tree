@@ -529,7 +529,12 @@ export function createStarlightScene(container, onPhotoClick) {
     currentPalette: () => {
       const cycle = FLOW.hold + FLOW.cross;
       const total = cycle * FLOW_PALETTES.length;
-      return FLOW_PALETTES[Math.floor((flow.time % total) / cycle) % FLOW_PALETTES.length];
+      const tt = flow.time % total;
+      const ai = Math.floor(tt / cycle);
+      const local = tt - ai * cycle;
+      // 过渡过半后，画面上已经是下一组更占主导，高亮也跟着走
+      const idx = local > FLOW.hold + FLOW.cross * 0.5 ? (ai + 1) % FLOW_PALETTES.length : ai;
+      return FLOW_PALETTES[idx];
     },
     paletteList: () => FLOW_PALETTES.map((p) => ({ key: p.key, name: p.name, note: p.note })),
     triggerDiamondRain: () => effects.triggerDiamondRain(8.0),
