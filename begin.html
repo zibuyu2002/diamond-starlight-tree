@@ -14,6 +14,7 @@ button{border:0;cursor:pointer;background:transparent;font:inherit;font-size:14p
 @media (prefers-reduced-motion:reduce){nav{transition:none}}
 </style>
 <style id="gateStyle">
+#bar{display:none!important}
 #gate{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(125% 95% at 50% 42%,rgba(5,12,26,.62) 0%,rgba(3,8,17,.93) 68%,#02060f 100%);
   transition:opacity .7s ease,visibility .7s ease}
@@ -39,10 +40,21 @@ button{border:0;cursor:pointer;background:transparent;font:inherit;font-size:14p
   border:1px solid rgba(255,214,150,.16);animation:gatePulse 3.8s ease-in-out infinite}
 @keyframes gatePulse{0%,100%{opacity:.22;transform:scale(.985)}50%{opacity:.75;transform:scale(1.035)}}
 .gate-note{margin:28px 0 0;font-size:11px;letter-spacing:.22em;color:#71839a}
-body:not(.started) #status{opacity:0}
-body:not(.started) nav{opacity:0;pointer-events:none}
 .gate-hint{display:none;margin:20px 0 0;font-size:11px;letter-spacing:.18em;color:#6b7d93}
 @media (orientation:portrait){.gate-hint{display:block}}
+body:not(.started) #status{opacity:0}
+#musicBtn{position:fixed;right:22px;bottom:22px;z-index:40;width:46px;height:46px;border-radius:999px;
+  display:none;align-items:center;justify-content:center;cursor:pointer;
+  border:1px solid rgba(238,206,156,.45);color:#f2ddb6;background:rgba(6,14,26,.55);backdrop-filter:blur(6px);
+  font:400 17px/1 ui-monospace,Menlo,monospace;transition:opacity .4s ease,border-color .3s,color .3s,background .3s}
+body.started #musicBtn{display:flex}
+#musicBtn:hover{border-color:rgba(255,226,176,.85);color:#fff2d6;background:rgba(12,22,38,.7)}
+#musicBtn.off{color:#7d8ea3;border-color:rgba(140,160,182,.35)}
+#musicBtn.off::after{content:"";position:absolute;width:26px;height:1px;background:currentColor;transform:rotate(-45deg)}
+#playHint{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:39;pointer-events:none;
+  font-size:12px;letter-spacing:.2em;color:#c8d6e6;text-shadow:0 2px 12px rgba(0,0,0,.8);
+  opacity:0;transition:opacity .8s ease}
+#playHint.show{opacity:.85}
 </style>
 </head><body>
 <div id="gate">
@@ -57,6 +69,8 @@ body:not(.started) nav{opacity:0;pointer-events:none}
 </div>
 <audio id="bgm" src="./assets/music/every-summertime.mp3" loop preload="auto"></audio>
 <main id="stage" aria-label="四次拾色、穿树、烟花与银河"></main>
+<button id="musicBtn" type="button" aria-label="音乐开关">♪</button>
+<div id="playHint">点一下画面 · 放一朵烟花</div>
 <p id="status" role="status">正在准备光粒子。若画面未出现，请用支持 WebGL 的电脑浏览器打开。</p>
 <nav hidden id="bar" aria-label="播放控制"><button id="toggle">播放</button><button id="again">重播</button><input type="range" min="0" max="649" step="1" value="0" id="scrub" aria-label="画面进度"><output id="time"></output><button id="layer">隐藏代码</button></nav>
 <script>
@@ -4746,6 +4760,15 @@ function drawGatheredStars(ctx,b,s,seeds) {
       flake:t>looks[0].enter&&t<looks[0].back,star:t>looks[1].enter&&t<looks[1].back};
     return out;
   }
+  // 对外开一个「在指定位置放一朵烟花」的接口（给页面交互用）
+  window.__addFire=function(nx,ny,seq){
+    try{
+      const last=window.__director&&window.__director.last;
+      const nowT=last?last.time:0;
+      blooms.push(makeSkyFire(Night.clamp(nx,0.06,0.94),Night.clamp(ny,0.10,0.86),
+        T+nowT+0.03,(seq|0)%fireStyles.length,Math.random()));
+    }catch(e){}
+  };
   window.__director={frame};
   return [W,H,!!scene.photon.gl];
 })();
@@ -4781,7 +4804,7 @@ const treeScroll={"rows":["const {layer,smooth:S,clamp,mix,glow,mote,glint,pearl
   fade.addColorStop(0,'transparent');fade.addColorStop(.067,'#fff');fade.addColorStop(.84,'#fff');fade.addColorStop(.97,'transparent');
   const dark=ink.createLinearGradient(0,0,600,0);
   dark.addColorStop(0,'rgba(4,11,23,.19)');dark.addColorStop(1,'rgba(4,11,23,0)');
-  let index=0,playing=false,start=0,show=true,raf=0,timer,first=true;
+  let index=0,playing=false,start=0,show=false,raf=0,timer,first=true;
   const seek=$('scrub'),toggle=$('toggle'),layer=$('layer');
   const showCode=()=>{
     ink.clearRect(0,0,600,1080);
@@ -4811,7 +4834,7 @@ const treeScroll={"rows":["const {layer,smooth:S,clamp,mix,glow,mote,glint,pearl
     if(!playing)return;
     const f=Math.max(0,Math.min(649,Math.floor((now-start)*.03)));
     if(f!==index)paint(f);
-    if(f===649)stop();else raf=requestAnimationFrame(loop);
+    if(f===649){stop();window.dispatchEvent(new Event("showend"));}else raf=requestAnimationFrame(loop);
   }
   function play(){
     if(playing)return;
@@ -4820,7 +4843,7 @@ const treeScroll={"rows":["const {layer,smooth:S,clamp,mix,glow,mote,glint,pearl
     raf=requestAnimationFrame(loop);
   }
   const flip=()=>playing?stop():play();
-  toggle.onclick=stage.onclick=flip;
+  toggle.onclick=flip;
   $('again').onclick=()=>{stop();paint(0,true);play();};
   layer.onclick=()=>{show=!show;showCode();layer.textContent=show?'隐藏代码':'显示代码';};
   seek.oninput=()=>{stop();paint(Number(seek.value),true);stop();};
@@ -4828,8 +4851,9 @@ const treeScroll={"rows":["const {layer,smooth:S,clamp,mix,glow,mote,glint,pearl
   document.addEventListener('pointermove',wake,{passive:true});
   document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();flip();}});
   paint(0,true);
-  // 改为：先停在第一帧，等「开始」按钮被点下再启动
+  // 先停在第一帧，等「开始」按钮被点下再启动
   window.__startShow=()=>{if(!playing)play();};
+  window.__replayShow=()=>{stop();paint(0,true);play();};
 })();
 
 </script>
@@ -4837,10 +4861,22 @@ const treeScroll={"rows":["const {layer,smooth:S,clamp,mix,glow,mote,glint,pearl
 <script>
 (()=>{
   'use strict';
-  const gate=document.getElementById('gate'),btn=document.getElementById('startBtn'),bgm=document.getElementById('bgm');
-  let started=false,fadeTimer=0;
+  const gate=document.getElementById('gate'),btn=document.getElementById('startBtn'),
+        bgm=document.getElementById('bgm'),musicBtn=document.getElementById('musicBtn'),
+        stage=document.getElementById('stage'),hint=document.getElementById('playHint');
+  let started=false,ended=false,fadeTimer=0,hintTimer=0;
+
+  function fadeIn(vol){
+    if(!bgm)return;
+    clearInterval(fadeTimer);
+    fadeTimer=setInterval(()=>{
+      if(bgm.volume>=vol-0.01){bgm.volume=vol;clearInterval(fadeTimer);return;}
+      bgm.volume=Math.min(vol,bgm.volume+0.05);
+    },70);
+  }
   function begin(){
-    if(started)return; started=true;
+    if(started)return;
+    started=true;
     document.body.classList.add('started');
     gate.classList.add('gone');
     setTimeout(()=>gate.remove(),780);
@@ -4848,27 +4884,60 @@ const treeScroll={"rows":["const {layer,smooth:S,clamp,mix,glow,mote,glint,pearl
     if(bgm){
       try{bgm.currentTime=0;}catch(e){}
       bgm.volume=0;
-      bgm.play().then(()=>{
-        clearInterval(fadeTimer);
-        fadeTimer=setInterval(()=>{
-          if(bgm.volume>=.92){bgm.volume=1;clearInterval(fadeTimer);return;}
-          bgm.volume=Math.min(1,bgm.volume+.05);
-        },70);
-      }).catch(()=>{
-        // 若浏览器仍拦截，退回到静音起播再放开
-        bgm.muted=true;bgm.play().then(()=>{bgm.muted=false;bgm.volume=1;}).catch(()=>{});
+      bgm.play().then(()=>fadeIn(1)).catch(()=>{
+        bgm.muted=true;
+        bgm.play().then(()=>{bgm.muted=false;fadeIn(1);}).catch(()=>{});
       });
+    }
+    hint.classList.add('show');
+    clearTimeout(hintTimer);
+    hintTimer=setTimeout(()=>hint.classList.remove('show'),8200);
+  }
+  function replay(){
+    ended=false;
+    if(window.__replayShow)window.__replayShow();
+    // 画面重来的同时让副歌也从头开始，避免每一轮越跑越不同步
+    if(bgm&&!musicBtn.classList.contains('off')){
+      try{bgm.currentTime=0;}catch(e){}
+      if(bgm.paused)bgm.play().catch(()=>{});
     }
   }
   window.__beginShow=begin;
   btn.addEventListener('click',begin);
   document.addEventListener('keydown',e=>{
-    if(started)return;
-    if(e.code==='Enter'||e.code==='Space'){e.preventDefault();begin();}
+    if(!started&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();begin();}
+  });
+
+  // 播放到结尾：停 2.6 秒后自动重来，让树一直「活得下去」
+  window.addEventListener('showend',()=>{
+    ended=true;
+    setTimeout(()=>{if(ended)replay();},2600);
+  });
+
+  // 点画面：播完则重播，播放中则在点击处放一朵烟花
+  document.addEventListener('pointerdown',e=>{
+    if(!started)return;
+    if(e.target.closest('#musicBtn'))return;
+    const r=stage.getBoundingClientRect();
+    const nx=(e.clientX-r.left)/r.width, ny=(e.clientY-r.top)/r.height;
+    if(nx<-0.02||nx>1.02||ny<-0.02||ny>1.02)return;
+    if(ended){replay();return;}
+    if(window.__addFire){
+      window.__addFire(nx,ny,Math.floor(Math.random()*5));
+      if(Math.random()<0.4)setTimeout(()=>window.__addFire(nx+(Math.random()-0.5)*0.14,ny+(Math.random()-0.5)*0.09,Math.floor(Math.random()*5)),200);
+    }
+  },{passive:true});
+
+  // 音乐开关
+  musicBtn.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!bgm)return;
+    if(bgm.paused){bgm.play().catch(()=>{});musicBtn.classList.remove('off');}
+    else{bgm.pause();musicBtn.classList.add('off');}
   });
   document.addEventListener('visibilitychange',()=>{
     if(!bgm||!started)return;
-    if(document.hidden)bgm.pause(); else bgm.play().catch(()=>{});
+    if(document.hidden){bgm.pause();musicBtn.classList.add('off');}
   });
 })();
 </script>
